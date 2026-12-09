@@ -1,7 +1,7 @@
 # tofu-modules
 
 Opinionated OpenTofu modules that sit behind the self-service skills in
-[platform-skills](https://github.com/AustinRP2008/platform-skills). Requesters never call these directly:
+[platform-skills](https://github.com/hairglasses-oss/platform-skills). Requesters never call these directly:
 the `requesting-k8s-cluster` skill turns a small ClusterRequest file into module inputs and fills in
 every platform default (network, encryption, private endpoints, logging).
 
@@ -23,7 +23,7 @@ tofu init -backend=false && tofu test
 
 ## Versioning
 Consumers pin a tag:
-`source = "git::https://github.com/AustinRP2008/tofu-modules.git//modules/gke-cluster?ref=v0.1.0"`.
+`source = "git::https://github.com/hairglasses-oss/tofu-modules.git//modules/gke-cluster?ref=v0.1.0"`.
 Breaking input changes bump the minor version while on 0.x.
 
 ## CI
