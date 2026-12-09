@@ -1,7 +1,7 @@
 # tofu-modules
 
 Opinionated OpenTofu modules that sit behind the self-service skills in
-[platform-skills](https://github.com/AustinRP2008/platform-skills). Requesters never call these directly:
+[platform-skills](https://github.com/hairglasses-oss/platform-skills). Requesters never call these directly:
 the `requesting-k8s-cluster` skill turns a small ClusterRequest file into module inputs and fills in
 every platform default (network, encryption, private endpoints, logging).
 
@@ -10,20 +10,32 @@ every platform default (network, encryption, private endpoints, logging).
 | [`gke-cluster`](modules/gke-cluster) | GKE Autopilot or Standard, private nodes, Dataplane V2, workload identity | `mode`, `size` (S/M/L), `region`, `release_channel` |
 | [`eks-cluster`](modules/eks-cluster) | EKS Auto Mode or managed node group, private endpoint, KMS secrets encryption, API auth mode | `compute_mode`, `size` (S/M/L), `kubernetes_version` |
 
-## Practice setup: nothing is ever applied
-Every test runs `tofu test` with `mock_provider` and `command = plan`, so it needs no cloud account,
-no credentials and costs nothing. A green test proves the module's logic (sizing maps, mode switches,
-validation rules, labels) is right; it does not prove the cloud API will accept the plan.
+## Run the examples before committing
+
+Install GNU Make and the project tools. From a trusted checkout, run the same local checks for both modules.
 
 ```bash
-mise install                       # opentofu, tflint
-cd modules/gke-cluster
-tofu init -backend=false && tofu test
+mise install
+make check
 ```
+
+Use `make eks-cluster` or `make gke-cluster` for one module. Each target checks formatting,
+initializes providers with the backend disabled, validates the module, runs TFLint and selects
+the two reviewed test files. Provider installation needs network access on first use.
+
+| Runnable example | What to change locally |
+| --- | --- |
+| [EKS](modules/eks-cluster/tests/example.tftest.hcl) | Try another managed node group size and check the resulting output. |
+| [GKE](modules/gke-cluster/tests/example.tftest.hcl) | Compare the regional cluster and its node pool with the Autopilot default. |
+
+These examples use fake inputs, mock providers and plan-only runs. They require no cloud credentials.
+They exercise module logic. Cloud API acceptance, network reachability and production capacity remain
+unverified. [OpenTofu test](https://opentofu.org/docs/cli/commands/test/) can create infrastructure
+with other configurations. Review each provider and run block before adding a file to `PLANS`.
 
 ## Versioning
 Consumers pin a tag:
-`source = "git::https://github.com/AustinRP2008/tofu-modules.git//modules/gke-cluster?ref=v0.1.0"`.
+`source = "git::https://github.com/hairglasses-oss/tofu-modules.git//modules/gke-cluster?ref=v0.1.0"`.
 Breaking input changes bump the minor version while on 0.x.
 
 ## CI
