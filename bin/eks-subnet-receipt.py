@@ -78,13 +78,14 @@ def classify(proc):
         return "unknown"
     states = {r["run"]: r["status"] for r in results}
     summaries = [e["test_summary"] for e in events if e.get("type") == "test_summary"]
-    if states.keys() != CASES or len(summaries) != 1 or summaries[0]["errored"] != 0:
+    if states.keys() != CASES or len(summaries) != 1:
         return "unknown"
     if proc.returncode == 0 and set(states.values()) == {"pass"} and summaries[0]["passed"] == len(CASES):
         return "pass"
-    missing = any(e.get("type") == "diagnostic" and e.get("@testrun") == TARGET
-                  and e["diagnostic"]["summary"] == "Missing expected failure" for e in events)
-    if proc.returncode == 1 and states[TARGET] == "fail" and summaries[0]["failed"] == 1 and missing:
+    errors = [e for e in events if e.get("type") == "diagnostic" and e["diagnostic"]["severity"] == "error"]
+    if (proc.returncode == 1 and states[TARGET] == "error" and summaries[0]["errored"] == 1
+            and summaries[0]["failed"] == 0 and len(errors) == 1 and errors[0].get("@testrun") == TARGET
+            and errors[0].get("@testfile") == SUITE and errors[0]["diagnostic"]["summary"] == "Missing expected failure"):
         return "fail"
     return "unknown"
 
