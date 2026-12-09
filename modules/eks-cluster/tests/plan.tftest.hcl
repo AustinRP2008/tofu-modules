@@ -54,6 +54,46 @@ run "rejects_single_subnet" {
   expect_failures = [var.subnet_ids]
 }
 
+run "rejects_duplicate_subnets" {
+  command = plan
+  variables {
+    subnet_ids = ["subnet-aaaa1111", "subnet-bbbb2222", "subnet-aaaa1111"]
+  }
+  expect_failures = [var.subnet_ids]
+}
+
+run "rejects_empty_subnet" {
+  command = plan
+  variables {
+    subnet_ids = ["subnet-aaaa1111", ""]
+  }
+  expect_failures = [var.subnet_ids]
+}
+
+run "rejects_blank_subnet" {
+  command = plan
+  variables {
+    subnet_ids = ["subnet-aaaa1111", "  "]
+  }
+  expect_failures = [var.subnet_ids]
+}
+
+run "rejects_padded_subnet" {
+  command = plan
+  variables {
+    subnet_ids = ["subnet-aaaa1111", " subnet-aaaa1111 "]
+  }
+  expect_failures = [var.subnet_ids]
+}
+
+run "rejects_null_subnet" {
+  command = plan
+  variables {
+    subnet_ids = ["subnet-aaaa1111", null]
+  }
+  expect_failures = [var.subnet_ids]
+}
+
 run "rejects_old_version" {
   command = plan
   variables {

@@ -41,8 +41,13 @@ variable "subnet_ids" {
   description = "Private subnets for the control plane ENIs and nodes (platform-provided per environment)."
   type        = list(string)
   validation {
-    condition     = length(var.subnet_ids) >= 2
-    error_message = "EKS needs subnets in at least two availability zones."
+    condition = try(
+      length(var.subnet_ids) >= 2 &&
+      length(distinct(var.subnet_ids)) == length(var.subnet_ids) &&
+      alltrue([for id in var.subnet_ids : id != "" && id == trimspace(id)]),
+      false
+    )
+    error_message = "Provide at least two distinct, nonempty subnet IDs without surrounding whitespace. Select subnets in at least two availability zones."
   }
 }
 
