@@ -1,0 +1,47 @@
+# Static checks for every module under modules/: tofu fmt -check, init -backend=false,
+# validate, tflint and tofu test. Discovers modules by directory, so a new module is covered
+# without editing this file. Read-only: no cloud credentials, never plans or applies.
+# Tool versions match .mise.toml.
+name: tofu-validate
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.11.14
+          tofu_wrapper: false
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - name: Check every module
+        shell: bash
+        run: |
+          failed=()
+          for dir in modules/*/; do
+            dir="${dir%/}"
+            echo "::group::${dir}"
+            (
+              cd "$dir" &&
+              tofu fmt -check -diff -recursive &&
+              tofu init -backend=false -input=false &&
+              tofu validate &&
+              tflint --init &&
+              tflint --format compact &&
+              tofu test
+            ) || failed+=("$dir")
+            echo "::endgroup::"
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "FAILED: ${failed[*]}"
+            exit 1
+          fi
